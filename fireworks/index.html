@@ -202,6 +202,7 @@
       <li><label><input type="checkbox"><span><b>改颜色。</b>把 <code>colors</code> 方括号里的颜色换成你喜欢的，可以加也可以删；再把 <code>oneColor: false</code> 改成 <code>true</code>，每朵烟花就只挑一种颜色整朵用。（2 分钟）</span></label></li>
       <li><label><input type="checkbox"><span><b>改大小和速度。</b><code>size: 70</code> 改成 140 或 30；<code>speed: 1</code> 改成 0.5 或 2.5。（2 分钟）</span></label></li>
       <li><label><input type="checkbox"><span><b>改节奏和重力。</b><code>gap: 900</code> 改成 300 看烟花连发；<code>gravity: 0.03</code> 改成 0.001 看火星不往下掉。（2 分钟）</span></label></li>
+      <li><label><input type="checkbox"><span><b>换个形状。</b>把 <code>shape: 'circle'</code> 改成 <code>'heart'</code> 或者 <code>'star'</code>，火星就照着心形、五角星飞；想让图案清楚点，把 <code>gravity</code> 改小到 0.005、<code>sparks</code> 提到 100 左右。（2 分钟）</span></label></li>
       <li><label><input type="checkbox"><span><b>自检。</b>不看提示，挑一个数字改，先猜结果，再点运行验证。（1.5 分钟）</span></label></li>
     </ol>
     <div class="chips">
@@ -217,7 +218,8 @@
   <section class="card">
     <h2>跟上一页比，新学会的两件事</h2>
     <p style="margin:0 0 8px"><b>一、颜色可以是"一串"。</b>用方括号 <code>[ ]</code> 把几个颜色括起来，中间用英文逗号隔开，程序会从里面随机挑一个——所以同一朵烟花里会有好几种颜色。</p>
-    <p style="margin:0"><b>二、会动的东西靠"一帧一帧"画出来。</b>你在屏幕上看的是连续动画，其实电脑一秒钟会把整个画面重画六十次左右，每次都让火星往前挪一点点，看起来就像在飞。今天不用你写这套，只要知道：改 <code>speed</code>、<code>gravity</code> 就是改每一帧挪多少。</p>
+    <p style="margin:0 0 8px"><b>二、形状就是给每颗火星发一张路线图。</b>原来每颗火星随便挑方向，所以炸成一个圆；现在 <code>shape</code> 为 <code>'heart'</code> 或 <code>'star'</code> 时，每颗火星按路线图上的一个点飞出去，一起落地就拼成了那个图案。</p>
+    <p style="margin:0"><b>三、会动的东西靠"一帧一帧"画出来。</b>你在屏幕上看的是连续动画，其实电脑一秒钟会把整个画面重画六十次左右，每次都让火星往前挪一点点，看起来就像在飞。今天不用你写这套，只要知道：改 <code>speed</code>、<code>gravity</code> 就是改每一帧挪多少。</p>
   </section>
 
   <section class="card">
@@ -272,13 +274,14 @@
     "  size: 70,       // 炸开的范围有多大",
     "  colors: ['#ff8fa3', '#ffd166', '#4cc9f0'], // 火星的颜色",
     "  oneColor: false, // true = 一朵烟花只挑一个颜色",
+    "  shape: 'circle', // 'circle' 随便散 / 'heart' 心形 / 'star' 五角星",
     "  speed: 1,       // 升空速度，1 是正常",
     "  gravity: 0.03,  // 往下坠的快慢",
     "  gap: 900,       // 隔多少毫秒放一朵",
     "})",
   ].join("\n");
 
-  var DEFAULT = { sparks:70, size:70, colors:['#ff8fa3','#ffd166','#4cc9f0'], oneColor:false, speed:1, gravity:0.03, gap:900 };
+  var DEFAULT = { sparks:70, size:70, colors:['#ff8fa3','#ffd166','#4cc9f0'], oneColor:false, shape:'circle', speed:1, gravity:0.03, gap:900 };
   var cfg = shallow(DEFAULT);
   var rockets = [];
   var sparks = [];
@@ -313,18 +316,51 @@
     rockets.push({ x: x, y: H + 8, px: x, py: H + 8, targetY: targetY, vy: -(H + 8 - targetY) / frames });
   }
 
+  function heartPoint() {
+    /* 心形曲线：随手取一个 t，算出路线图上的一个点 */
+    var t = Math.random() * Math.PI * 2;
+    var x = 16 * Math.pow(Math.sin(t), 3);
+    var y = 13 * Math.cos(t) - 5 * Math.cos(2 * t) - 2 * Math.cos(3 * t) - Math.cos(4 * t);
+    return { x: x / 17, y: -y / 17 };
+  }
+
+  function starVertex(i) {
+    var angle = -Math.PI / 2 + (i % 10) * Math.PI / 5;
+    var r = (i % 2 === 0) ? 1 : 0.42;
+    return { x: Math.cos(angle) * r, y: Math.sin(angle) * r };
+  }
+
+  function starPoint() {
+    /* 五角星：十个顶点里随机挑一条边，在边上取一点 */
+    var k = Math.floor(Math.random() * 10);
+    var f = Math.random();
+    var a = starVertex(k), b = starVertex(k + 1);
+    return { x: a.x + (b.x - a.x) * f, y: a.y + (b.y - a.y) * f };
+  }
+
   function explode(r) {
     var n = Math.max(1, Math.round(cfg.sparks));
     var vmax = cfg.size / 33;
     var cols = cfg.colors && cfg.colors.length ? cfg.colors : ['#ffd166'];
     var oneColor = cfg.oneColor ? cols[Math.floor(Math.random() * cols.length)] : null;
+    var shaped = (cfg.shape === 'heart' || cfg.shape === 'star');
     for (var i = 0; i < n; i++) {
-      var a = Math.random() * Math.PI * 2;
-      var sp = vmax * (0.25 + Math.random() * 0.75);
+      var vx, vy;
+      if (shaped) {
+        var p = cfg.shape === 'heart' ? heartPoint() : starPoint();
+        var jitter = 0.93 + Math.random() * 0.14;
+        vx = p.x * vmax * jitter;
+        vy = p.y * vmax * jitter;
+      } else {
+        var a = Math.random() * Math.PI * 2;
+        var sp = vmax * (0.25 + Math.random() * 0.75);
+        vx = Math.cos(a) * sp;
+        vy = Math.sin(a) * sp;
+      }
       sparks.push({
         x: r.x, y: r.y,
-        vx: Math.cos(a) * sp,
-        vy: Math.sin(a) * sp,
+        vx: vx,
+        vy: vy,
         life: 1,
         color: oneColor || cols[Math.floor(Math.random() * cols.length)]
       });
@@ -418,6 +454,7 @@
           ? c.colors.map(function (x) { return String(x); })
           : DEFAULT.colors.slice(),
         oneColor: !!c.oneColor,
+        shape: (c.shape === 'heart' || c.shape === 'star') ? c.shape : 'circle',
         speed: clampNum(c.speed, DEFAULT.speed, 0.25, 5),
         gravity: clampNum(c.gravity, DEFAULT.gravity, 0, 0.5),
         gap: clampNum(c.gap, DEFAULT.gap, 80, 10000)
