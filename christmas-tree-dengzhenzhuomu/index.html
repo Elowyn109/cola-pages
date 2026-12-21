@@ -198,7 +198,7 @@
     <h2>今天的 10 分钟，一步一步来</h2>
     <ol class="steps" id="steps">
       <li><label><input type="checkbox"><span><b>点「运行」。</b>一棵六层的圣诞树长出来了：棕色树干、从窄到宽的四层树枝，上面挂着彩球、缠着会闪的小彩灯，树顶还有一颗星，右边写着祝福。（30 秒）</span></label></li>
-      <li><label><input type="checkbox"><span><b>写上你想给的祝福。</b>把 <code>to: '登真卓姆'</code> 换成别的名字，<code>wish: '圣诞节快乐'</code> 换成想说的话，比如 <code>'天天开心'</code>。字多了会自动缩小，不会跑出画布。（2 分钟）</span></label></li>
+      <li><label><input type="checkbox"><span><b>写上你想给的祝福。</b>把 <code>to: '某某某'</code> 换成别的名字，<code>wish: '圣诞节快乐'</code> 换成想说的话，比如 <code>'天天开心'</code>。字多了会自动缩小，不会跑出画布。（2 分钟）</span></label></li>
       <li><label><input type="checkbox"><span><b>改层数。</b>把 <code>layers: 6</code> 改成 <code>3</code>，再改成 <code>8</code>，看树从"三四撮"变成"千层糕"。（2 分钟）</span></label></li>
       <li><label><input type="checkbox"><span><b>改高矮胖瘦。</b><code>width: 300</code> 改成 <code>180</code> 和 <code>330</code>；<code>height: 300</code> 改成 <code>200</code> 和 <code>340</code>。宽度别超过 340，再大树就挡住祝福啦。（2 分钟）</span></label></li>
       <li><label><input type="checkbox"><span><b>挂彩球。</b><code>balls: 24</code> 改成 <code>0</code> 看光秃秃的样子，再改成 <code>60</code> 挂满。（1.5 分钟）</span></label></li>
@@ -288,7 +288,7 @@
     "  snow: 100,         // 天上飘多少片雪花",
     "  star: true,        // 树顶要不要星星",
     "  gifts: 6,          // 树下放几个礼物盒",
-    "  to: '登真卓姆',    // 写给谁",
+    "  to: '某某某',      // 写给谁",
     "  wish: '圣诞节快乐', // 祝福的话",
     "})"
   ].join("\n");
@@ -296,7 +296,7 @@
   var DEFAULT = {
     layers: 6, width: 300, height: 300, green: '#2e9e63',
     balls: 24, lights: 36, snow: 100, star: true, gifts: 6,
-    to: '登真卓姆', wish: '圣诞节快乐'
+    to: '某某某', wish: '圣诞节快乐'
   };
   var cfg = shallow(DEFAULT);
   var model = null;
