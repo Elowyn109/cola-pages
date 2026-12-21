@@ -1,0 +1,815 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>十分钟上手 · 用代码种一棵圣诞树</title>
+<style>
+  :root{
+    --paper:#fff8f1;
+    --ink:#2c2a28;
+    --muted:#7a7168;
+    --line:#eadfd2;
+    --accent:#cf4257;
+    --accent-soft:#fde3e6;
+    --night:#0a1230;
+  }
+  *{box-sizing:border-box}
+  body{
+    margin:0;
+    background:var(--paper);
+    color:var(--ink);
+    font-family:"PingFang SC","Microsoft YaHei",system-ui,sans-serif;
+    line-height:1.7;
+  }
+  .wrap{max-width:1080px;margin:0 auto;padding:36px 24px 64px}
+  header h1{
+    font-family:"Songti SC","SimSun",serif;
+    font-size:clamp(24px,3.4vw,36px);
+    margin:0 0 6px;
+    letter-spacing:.5px;
+  }
+  header p{margin:0;color:var(--muted)}
+  .goal{
+    margin:22px 0 26px;
+    padding:14px 18px;
+    background:var(--accent-soft);
+    border-radius:14px;
+    font-size:16px;
+  }
+  .goal b{color:var(--accent)}
+  .workbench{
+    display:grid;
+    grid-template-columns:1.05fr .95fr;
+    gap:20px;
+  }
+  @media (max-width:820px){ .workbench{grid-template-columns:1fr} }
+  .panel{
+    background:#fff;
+    border:1px solid var(--line);
+    border-radius:18px;
+    overflow:hidden;
+    box-shadow:0 6px 24px rgba(120,90,60,.06);
+    display:flex;
+    flex-direction:column;
+  }
+  .panel-head{
+    display:flex;align-items:center;justify-content:space-between;
+    padding:10px 14px;
+    border-bottom:1px solid var(--line);
+    font-size:14px;color:var(--muted);
+  }
+  .panel-head .btns{display:flex;gap:8px}
+  button{
+    font:inherit;font-size:14px;
+    border-radius:10px;border:1px solid var(--line);
+    background:#fff;color:var(--ink);
+    padding:6px 14px;cursor:pointer;
+  }
+  button:hover{border-color:#d8c6b2}
+  #run{background:var(--accent);border-color:var(--accent);color:#fff;font-weight:600}
+  #run:hover{background:#bd374b}
+  textarea{
+    flex:1;
+    min-height:300px;
+    border:0;outline:none;resize:vertical;
+    padding:18px;
+    background:#2b2433;
+    color:#f4eafc;
+    font-family:"Cascadia Code","Consolas","Menlo",monospace;
+    font-size:15px;line-height:1.75;
+    tab-size:2;
+    white-space:pre;
+    overflow:auto;
+  }
+  #error{
+    display:none;
+    padding:10px 16px;
+    background:#ffe9e5;color:#b3261e;
+    font-size:14px;
+    border-top:1px solid #f6c9c1;
+  }
+  #error.show{display:block}
+  .stage-box{
+    padding:18px;
+    display:flex;align-items:center;justify-content:center;
+    background:var(--night);
+    flex:1;
+  }
+  canvas{
+    width:100%;max-width:560px;height:auto;
+    border-radius:14px;
+    background:var(--night);
+    box-shadow:0 0 0 1px #23305c, 0 0 40px rgba(120,150,255,.15) inset;
+  }
+  .hint{
+    color:#8f98c4;font-size:12.5px;text-align:center;padding:8px 0 0;
+    margin:0;
+  }
+  section.card{
+    margin-top:26px;
+    padding:22px 24px;
+    background:#fff;
+    border:1px solid var(--line);
+    border-radius:18px;
+  }
+  section.card h2{
+    font-family:"Songti SC","SimSun",serif;
+    font-size:21px;margin:0 0 12px;
+  }
+  .steps{list-style:none;padding:0;margin:0;counter-reset:s}
+  .steps li{
+    counter-increment:s;
+    display:flex;gap:12px;align-items:flex-start;
+    padding:10px 0;border-bottom:1px dashed var(--line);
+  }
+  .steps li:last-child{border-bottom:0}
+  .steps li::before{
+    content:counter(s);
+    flex:0 0 26px;height:26px;border-radius:50%;
+    background:var(--accent-soft);color:var(--accent);
+    font-weight:700;font-size:14px;
+    display:flex;align-items:center;justify-content:center;
+    margin-top:2px;
+  }
+  .steps label{display:flex;gap:10px;align-items:flex-start;cursor:pointer;flex:1}
+  .steps input{margin-top:7px;accent-color:var(--accent)}
+  .steps li.done label{color:var(--muted);text-decoration:line-through}
+  code{
+    font-family:"Cascadia Code","Consolas","Menlo",monospace;
+    font-size:.92em;
+    background:#f5efe8;
+    padding:1px 6px;border-radius:6px;
+  }
+  .chips{display:flex;flex-wrap:wrap;gap:8px;margin:12px 0 4px}
+  .chip{display:inline-flex;align-items:center;gap:6px;padding:4px 10px;border-radius:999px;border:1px solid var(--line);font-size:13px}
+  .dot{width:12px;height:12px;border-radius:50%}
+  .traps li{margin:8px 0}
+  .next{display:grid;grid-template-columns:repeat(3,1fr);gap:14px}
+  @media (max-width:820px){ .next{grid-template-columns:1fr} }
+  .next .slot{
+    border:1px solid var(--line);border-radius:14px;padding:16px;
+    background:#fffdfa;
+  }
+  .next .slot h3{margin:0 0 6px;font-size:15px;color:var(--accent)}
+  .next .slot p{margin:0;font-size:14px;color:var(--ink)}
+  .next .slot small{display:block;margin-top:8px;color:var(--muted);font-size:12.5px}
+  footer{margin-top:30px;color:var(--muted);font-size:13.5px;text-align:center}
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <header>
+    <h1>用代码种一棵圣诞树</h1>
+    <p>十分钟上手 · 上一张会放烟花，这一张会下雪</p>
+  </header>
+
+  <div class="goal">
+    <b>今天的小目标：</b>改几个数字，把这棵圣诞树变成你的——胖一点、矮一点、挂满彩球，再在树旁边写上给谁的祝福。
+  </div>
+
+  <div class="workbench">
+    <div class="panel">
+      <div class="panel-head">
+        <span>你的代码（左边改，右边看）</span>
+        <div class="btns">
+          <button id="save" title="把当前画面存成图片">存图片</button>
+          <button id="reset" title="回到最开始的代码">还原</button>
+          <button id="run">运行 ▶</button>
+        </div>
+      </div>
+      <textarea id="code" spellcheck="false" autocapitalize="off" autocomplete="off"></textarea>
+      <div id="error"></div>
+    </div>
+
+    <div class="panel">
+      <div class="panel-head"><span>今晚的雪地</span></div>
+      <div class="stage-box">
+        <div>
+          <canvas id="stage" width="580" height="500"></canvas>
+          <p class="hint">下雪和彩灯会自己动 · 点「存图片」可以存成 PNG 发给朋友</p>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <section class="card">
+    <h2>今天的 10 分钟，一步一步来</h2>
+    <ol class="steps" id="steps">
+      <li><label><input type="checkbox"><span><b>点「运行」。</b>一棵四层的圣诞树长出来了：棕色树干、从窄到宽的四层树枝，上面挂着彩球、缠着会闪的小彩灯，树顶还有一颗星，右边写着祝福。（30 秒）</span></label></li>
+      <li><label><input type="checkbox"><span><b>写上你想给的祝福。</b>把 <code>to: '某某某'</code> 换成那个人的名字，<code>wish: '圣诞节快乐'</code> 换成想说的话，比如 <code>'天天开心'</code>。字多了会自动缩小，不会跑出画布。（2 分钟）</span></label></li>
+      <li><label><input type="checkbox"><span><b>改层数。</b>把 <code>layers: 4</code> 改成 <code>2</code>，再改成 <code>6</code>，看树从"两三撮"变成"千层糕"。（2 分钟）</span></label></li>
+      <li><label><input type="checkbox"><span><b>改高矮胖瘦。</b><code>width: 250</code> 改成 <code>150</code> 和 <code>330</code>；<code>height: 300</code> 改成 <code>200</code> 和 <code>340</code>。宽度别超过 340，再大树就挡住祝福啦。（2 分钟）</span></label></li>
+      <li><label><input type="checkbox"><span><b>挂彩球。</b><code>balls: 24</code> 改成 <code>0</code> 看光秃秃的样子，再改成 <code>60</code> 挂满。（1.5 分钟）</span></label></li>
+      <li><label><input type="checkbox"><span><b>缠小彩灯。</b><code>lights: 36</code> 改成 <code>10</code> 和 <code>80</code>，看灯带绕几圈。（1.5 分钟）</span></label></li>
+      <li><label><input type="checkbox"><span><b>换颜色。</b>把 <code>green: '#2e9e63'</code> 的引号里换成下面任意一个颜色，也可以自己写一个 <code>'#xxxxxx'</code>。（1.5 分钟）</span></label></li>
+      <li><label><input type="checkbox"><span><b>关掉星星、加礼物。</b><code>star: true</code> 改成 <code>false</code>；<code>gifts: 3</code> 改成 <code>0</code> 或 <code>6</code>。（1 分钟）</span></label></li>
+      <li><label><input type="checkbox"><span><b>自检。</b>不看提示，挑一个数字改，先猜结果，再点运行验证。（1.5 分钟）</span></label></li>
+    </ol>
+    <div class="chips">
+      <span class="chip"><span class="dot" style="background:#2e9e63"></span>'#2e9e63' 松针绿</span>
+      <span class="chip"><span class="dot" style="background:#0f7a4a"></span>'#0f7a4a' 深绿</span>
+      <span class="chip"><span class="dot" style="background:#7ddc8a"></span>'#7ddc8a' 嫩绿</span>
+      <span class="chip"><span class="dot" style="background:#a8e063"></span>'#a8e063' 苹果绿</span>
+      <span class="chip"><span class="dot" style="background:#4cc9f0"></span>'#4cc9f0' 冰蓝</span>
+      <span class="chip"><span class="dot" style="background:#e0567a"></span>'#e0567a' 粉红</span>
+    </div>
+  </section>
+
+  <section class="card">
+    <h2>跟上一页比，新学会的四件事</h2>
+    <p style="margin:0 0 8px"><b>一、一棵复杂的树是"叠"出来的。</b>程序先画树干，再从窄到宽往上叠 <code>layers</code> 个三角形；每个三角形的底边不是直线，而是 5 个小圆弧，看起来就像一撮撮树枝。最后再一层层往上点彩球、缠彩灯、戴星星。</p>
+    <p style="margin:0 0 8px"><b>二、循环让每一层自己算位置。</b>第 <code>i</code> 层的顶端和宽度都是拿 <code>i</code> 算出来的：越往下越宽。所以把 <code>layers</code> 从 4 改成 6，你不用重新画，<code>for</code> 循环自己多算两层。</p>
+    <p style="margin:0 0 8px"><b>三、彩球不掉到树外面的秘密。</b>每个彩球先随机挑一层，再算出这一层在它那个高度有多宽，最后只在宽度范围内随机一个左右位置。和烟花"路线图"是同一个思路：先有范围，再随机。</p>
+    <p style="margin:0"><b>四、文字也是"画"上去的。</b>右边那句祝福用的是和画圆、画三角形同一套画笔：把 <code>to</code> 和 <code>wish</code> 当成颜色一样填进去，再告诉它写在哪个坐标 <code>(x, y)</code> 上。字号是用字数算出来的——字越多，字越小，所以不会冲出画布。</p>
+  </section>
+
+  <section class="card">
+    <h2>新手陷阱，今天可以先不管</h2>
+    <ul class="traps">
+      <li><b>标点全用英文的。</b>冒号、逗号、单引号、大括号都是英文输入法：<code>:</code> <code>,</code> <code>'</code> <code>{ }</code>。</li>
+      <li><b>颜色要用单引号包起来。</b><code>green: '#2e9e63'</code> 对，<code>green: #2e9e63</code> 电脑看不懂。</li>
+      <li><b>true / false 不加引号。</b><code>star: true</code> 对，<code>star: 'true'</code> 不对。</li>
+      <li><b>祝福的文字要用单引号包住。</b><code>to: '阿妍'</code> 对；文字里面的感叹号、逗号用中文的没问题。</li>
+      <li><b>数字不用单位。</b><code>width: 250</code> 就是 250 个像素点，写上 <code>px</code> 反而会错。</li>
+      <li><b>别删最后那行 <code>})</code>。</b>代码报红字了，先查标点和括号，或者点「还原」。</li>
+    </ul>
+  </section>
+
+  <section class="card">
+    <h2>接下来三次，每次十分钟</h2>
+    <div class="next">
+      <div class="slot">
+        <h3>第 2 次 · 一棵瘦高的冷杉</h3>
+        <p>把 <code>layers: 6</code>、<code>width: 200</code>、<code>height: 340</code> 一起改，树会变得又高又瘦。</p>
+        <small>学到的：几个数字要搭配着改，比例才好看。</small>
+      </div>
+      <div class="slot">
+        <h3>第 3 次 · 冰蓝色的雪夜</h3>
+        <p>把 <code>green</code> 改成 <code>'#4cc9f0'</code>，再把 <code>snow: 200</code>，一棵冰蓝色的树站在大雪里。</p>
+        <small>学到的：一个颜色就能换掉整棵树的气质。</small>
+      </div>
+      <div class="slot">
+        <h3>第 4 次 · 热闹的礼物堆</h3>
+        <p>把 <code>gifts: 6</code>、<code>balls: 50</code>、<code>lights: 80</code> 都调大，看树下热闹起来。</p>
+        <small>学到的：数字调大之前先想想树装不装得下。</small>
+      </div>
+    </div>
+  </section>
+
+  <footer>改坏了点「还原」 · 改完数字别忘了点「运行」或按 Ctrl+Enter</footer>
+</div>
+
+<script>
+(function(){
+  var canvas = document.getElementById('stage');
+  var ctx = canvas.getContext('2d');
+  var codeEl = document.getElementById('code');
+  var errorEl = document.getElementById('error');
+  var runBtn = document.getElementById('run');
+  var resetBtn = document.getElementById('reset');
+  var saveBtn = document.getElementById('save');
+  var W = canvas.width, H = canvas.height;
+  var CX = 205;   // 树站在左边一点，右边留给祝福
+  var TX = 478;   // 祝福文字的中心
+  var GROUND = 446;
+  var TREE_TOP = 70;
+
+  var STARTER = [
+    "// 点「运行」，种一棵圣诞树",
+    "tree({",
+    "  layers: 4,         // 树有几层",
+    "  width: 250,        // 树最宽有多少",
+    "  height: 300,       // 树有多高",
+    "  green: '#2e9e63',  // 树的颜色",
+    "  balls: 24,         // 挂多少个彩球",
+    "  lights: 36,        // 缠多少颗小彩灯",
+    "  snow: 80,          // 天上飘多少片雪花",
+    "  star: true,        // 树顶要不要星星",
+    "  gifts: 3,          // 树下放几个礼物盒",
+    "  to: '某某某',      // 写给谁",
+    "  wish: '圣诞节快乐', // 祝福的话",
+    "})"
+  ].join("\n");
+
+  var DEFAULT = {
+    layers: 4, width: 250, height: 300, green: '#2e9e63',
+    balls: 24, lights: 36, snow: 80, star: true, gifts: 3,
+    to: '某某某', wish: '圣诞节快乐'
+  };
+  var cfg = shallow(DEFAULT);
+  var model = null;
+
+  function shallow(o){
+    var r = {};
+    for (var k in o) { r[k] = o[k]; }
+    return r;
+  }
+
+  function clampNum(v, d, min, max){
+    v = Number(v);
+    if (!isFinite(v)) return d;
+    if (v < min) return min;
+    if (v > max) return max;
+    return v;
+  }
+
+  /* 带种子的随机数：每次「运行」都从同一个 20261225 开始，
+     所以同一份代码画出来的树永远一样 */
+  function makeRandom(seed){
+    var s = seed >>> 0;
+    return function(){
+      s = (s + 0x6D2B79F5) >>> 0;
+      var t = Math.imul(s ^ (s >>> 15), 1 | s);
+      t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+      return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+    };
+  }
+
+  /* f > 0 往白色靠（变亮），f < 0 往黑色靠（变暗） */
+  function shade(hex, f){
+    var m = /^#?([0-9a-f]{3}|[0-9a-f]{6})$/i.exec(String(hex).trim());
+    if (!m) return hex;
+    var h = m[1];
+    if (h.length === 3) h = h[0] + h[0] + h[1] + h[1] + h[2] + h[2];
+    var n = parseInt(h, 16);
+    var r = (n >> 16) & 255, g = (n >> 8) & 255, b = n & 255;
+    if (f >= 0) { r += (255 - r) * f; g += (255 - g) * f; b += (255 - b) * f; }
+    else { r *= 1 + f; g *= 1 + f; b *= 1 + f; }
+    return 'rgb(' + Math.round(r) + ',' + Math.round(g) + ',' + Math.round(b) + ')';
+  }
+
+  function build(c){
+    var rand = makeRandom(20261225);
+    var layers = c.layers;
+    var height = c.height;
+    var treeBottom = TREE_TOP + height;
+
+    /* 每一层树枝：从窄到宽叠起来，上下左右都留一点重叠 */
+    var overlap = 0.32;
+    var step = layers > 1 ? height / ((layers - 1) + 1 / (1 - overlap)) : 0;
+    var layerH = layers > 1 ? step / (1 - overlap) : height;
+    var tiers = [];
+    for (var i = 0; i < layers; i++){
+      var top = TREE_TOP + i * step;
+      var bottom = top + layerH;
+      var w = c.width * (layers === 1 ? 1 : (0.42 + 0.58 * i / (layers - 1)));
+      tiers.push({ top: top, bottom: bottom, halfW: w / 2 });
+    }
+
+    /* 彩球：先随机挑一层，再在这一层里挑高度，最后按这层的宽度挑左右位置 */
+    var ballColors = ['#ff4d6d', '#ffd166', '#4cc9f0', '#ff9f43', '#c084fc', '#7dffb2'];
+    var balls = [];
+    for (var b = 0; b < c.balls; b++){
+      var t = tiers[Math.floor(rand() * tiers.length)];
+      var by = t.top + (0.24 + rand() * 0.64) * (t.bottom - t.top);
+      var half = t.halfW * ((by - t.top) / (t.bottom - t.top)) * 0.8;
+      balls.push({
+        x: CX + (rand() * 2 - 1) * half,
+        y: by,
+        r: 4.5 + rand() * 3.5,
+        color: ballColors[Math.floor(rand() * ballColors.length)]
+      });
+    }
+
+    /* 小彩灯：一条从树顶绕到树底的螺旋线，像正弦曲线一样左右摆 */
+    var lightColors = ['#ff4d6d', '#ffd166', '#4cc9f0', '#7dffb2', '#ff9f43', '#c084fc'];
+    var lights = [];
+    for (var l = 0; l < c.lights; l++){
+      var f = (l + 0.5) / c.lights;
+      var ly = TREE_TOP + 22 + f * (height - 44);
+      var coneHalf = (c.width / 2) * Math.max(0, (ly - TREE_TOP) / height);
+      lights.push({
+        x: CX + Math.sin(f * Math.PI * 2 * 3.5) * coneHalf * 0.82,
+        y: ly,
+        color: lightColors[l % lightColors.length],
+        phase: l * 1.3
+      });
+    }
+
+    /* 礼物盒：在树干两侧排开 */
+    var giftColors = ['#e0567a', '#4cc9f0', '#ffd166', '#9b8cff', '#7dffb2', '#ff9f43'];
+    var gifts = [];
+    for (var g = 0; g < c.gifts; g++){
+      gifts.push({
+        x: CX + ((g + 0.5) / c.gifts - 0.5) * 260 + (rand() - 0.5) * 12,
+        w: 34 + rand() * 18,
+        h: 26 + rand() * 16,
+        bottom: GROUND + 20 + rand() * 10,
+        color: giftColors[g % giftColors.length]
+      });
+    }
+
+    /* 雪花和夜空星星 */
+    var snow = [];
+    for (var s = 0; s < c.snow; s++){
+      snow.push({
+        x: rand() * W,
+        y: rand() * (H + 20),
+        r: 0.8 + rand() * 2.0,
+        speed: 0.4 + rand() * 0.8,
+        sway: rand() * Math.PI * 2,
+        alpha: 0.35 + rand() * 0.55
+      });
+    }
+    var stars = [];
+    for (var k = 0; k < 30; k++){
+      stars.push({
+        x: rand() * W,
+        y: rand() * H * 0.6,
+        r: 0.5 + rand() * 1.1,
+        a: 0.25 + rand() * 0.5,
+        phase: rand() * Math.PI * 2
+      });
+    }
+
+    return { tiers: tiers, treeBottom: treeBottom, balls: balls, lights: lights, gifts: gifts, snow: snow, stars: stars };
+  }
+
+  /* ---------- 下面是画笔：把模型画到画布上 ---------- */
+
+  function drawBackground(now){
+    var g = ctx.createLinearGradient(0, 0, 0, H);
+    g.addColorStop(0, '#0a1230');
+    g.addColorStop(0.6, '#121a3a');
+    g.addColorStop(1, '#1c2247');
+    ctx.fillStyle = g;
+    ctx.fillRect(0, 0, W, H);
+
+    /* 夜空里的小星星，会轻轻眨 */
+    for (var i = 0; i < model.stars.length; i++){
+      var st = model.stars[i];
+      ctx.globalAlpha = st.a * (0.6 + 0.4 * Math.sin(now * 0.002 + st.phase));
+      ctx.fillStyle = '#fff7e0';
+      ctx.beginPath();
+      ctx.arc(st.x, st.y, st.r, 0, Math.PI * 2);
+      ctx.fill();
+    }
+    ctx.globalAlpha = 1;
+
+    /* 树后面一团暖光 */
+    var cy = TREE_TOP + cfg.height * 0.5;
+    var glow = ctx.createRadialGradient(CX, cy, 20, CX, cy, 230);
+    glow.addColorStop(0, 'rgba(255, 214, 130, 0.15)');
+    glow.addColorStop(1, 'rgba(255, 214, 130, 0)');
+    ctx.fillStyle = glow;
+    ctx.fillRect(0, 0, W, H);
+  }
+
+  function drawTrunk(){
+    var top = model.treeBottom - 26;
+    var bottom = GROUND + 16;
+    var g = ctx.createLinearGradient(CX - 16, 0, CX + 16, 0);
+    g.addColorStop(0, '#4e2f1d');
+    g.addColorStop(0.5, '#8a5533');
+    g.addColorStop(1, '#5a3622');
+    ctx.fillStyle = g;
+    ctx.beginPath();
+    ctx.moveTo(CX - 14, top);
+    ctx.lineTo(CX + 14, top);
+    ctx.lineTo(CX + 18, bottom);
+    ctx.lineTo(CX - 18, bottom);
+    ctx.closePath();
+    ctx.fill();
+  }
+
+  /* 一层树枝：一个三角形，底边用 5 个小圆弧鼓出来，像一撮撮树枝 */
+  function drawTier(t){
+    var bumps = 5;
+    var piece = (t.halfW * 2) / bumps;
+    var depth = Math.min(piece * 0.34, 16);
+    ctx.beginPath();
+    ctx.moveTo(CX, t.top);
+    ctx.lineTo(CX + t.halfW, t.bottom);
+    var x = CX + t.halfW;
+    for (var k = 0; k < bumps; k++){
+      var nx = x - piece;
+      ctx.quadraticCurveTo(x - piece / 2, t.bottom + depth, nx, t.bottom);
+      x = nx;
+    }
+    ctx.lineTo(CX, t.top);
+    ctx.closePath();
+
+    var g = ctx.createLinearGradient(CX - t.halfW, t.top, CX + t.halfW, t.bottom);
+    g.addColorStop(0, shade(cfg.green, 0.32));
+    g.addColorStop(0.55, cfg.green);
+    g.addColorStop(1, shade(cfg.green, -0.32));
+    ctx.fillStyle = g;
+    ctx.fill();
+
+    /* 左边一道亮边，像有光从左边照过来 */
+    ctx.beginPath();
+    ctx.moveTo(CX, t.top);
+    ctx.lineTo(CX - t.halfW, t.bottom);
+    ctx.strokeStyle = shade(cfg.green, 0.55);
+    ctx.globalAlpha = 0.6;
+    ctx.lineWidth = 1.4;
+    ctx.stroke();
+    ctx.globalAlpha = 1;
+  }
+
+  function drawBall(b){
+    var g = ctx.createRadialGradient(b.x - b.r * 0.35, b.y - b.r * 0.35, b.r * 0.15, b.x, b.y, b.r * 1.05);
+    g.addColorStop(0, '#ffffff');
+    g.addColorStop(0.35, shade(b.color, 0.35));
+    g.addColorStop(1, shade(b.color, -0.25));
+    ctx.fillStyle = g;
+    ctx.beginPath();
+    ctx.arc(b.x, b.y, b.r, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.strokeStyle = 'rgba(0,0,0,0.22)';
+    ctx.lineWidth = 1;
+    ctx.stroke();
+    /* 小高光 */
+    ctx.fillStyle = 'rgba(255,255,255,0.85)';
+    ctx.beginPath();
+    ctx.arc(b.x - b.r * 0.32, b.y - b.r * 0.32, b.r * 0.2, 0, Math.PI * 2);
+    ctx.fill();
+  }
+
+  function drawLights(now){
+    /* 先把彩灯用一条细线串起来 */
+    if (model.lights.length > 1){
+      ctx.beginPath();
+      ctx.moveTo(model.lights[0].x, model.lights[0].y);
+      for (var i = 1; i < model.lights.length; i++){
+        ctx.lineTo(model.lights[i].x, model.lights[i].y);
+      }
+      ctx.strokeStyle = 'rgba(255, 226, 160, 0.22)';
+      ctx.lineWidth = 1;
+      ctx.stroke();
+    }
+    /* 再一颗颗画出来，亮度随时间一明一暗 */
+    for (var j = 0; j < model.lights.length; j++){
+      var p = model.lights[j];
+      var tw = 0.5 + 0.5 * Math.sin(now * 0.005 + p.phase);
+      ctx.globalAlpha = 0.55 + 0.45 * tw;
+      ctx.shadowColor = p.color;
+      ctx.shadowBlur = 6 + 8 * tw;
+      ctx.fillStyle = p.color;
+      ctx.beginPath();
+      ctx.arc(p.x, p.y, 3, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.shadowBlur = 0;
+      ctx.fillStyle = 'rgba(255,255,255,0.8)';
+      ctx.beginPath();
+      ctx.arc(p.x, p.y, 1.1, 0, Math.PI * 2);
+      ctx.fill();
+    }
+    ctx.globalAlpha = 1;
+    ctx.shadowBlur = 0;
+  }
+
+  function drawStar(now){
+    if (!cfg.star) return;
+    var cy = TREE_TOP - 8;
+    var pulse = 0.5 + 0.5 * Math.sin(now * 0.004);
+    var outer = 22 + pulse * 2;
+    var inner = outer * 0.42;
+
+    /* 光晕 */
+    var glow = ctx.createRadialGradient(CX, cy, 2, CX, cy, 58);
+    glow.addColorStop(0, 'rgba(255, 214, 102, 0.5)');
+    glow.addColorStop(1, 'rgba(255, 214, 102, 0)');
+    ctx.fillStyle = glow;
+    ctx.beginPath();
+    ctx.arc(CX, cy, 58, 0, Math.PI * 2);
+    ctx.fill();
+
+    /* 五个角：外圈和内圈交替连 10 个点 */
+    ctx.beginPath();
+    for (var i = 0; i < 10; i++){
+      var ang = -Math.PI / 2 + i * Math.PI / 5;
+      var r = (i % 2 === 0) ? outer : inner;
+      var px = CX + Math.cos(ang) * r;
+      var py = cy + Math.sin(ang) * r;
+      if (i === 0) ctx.moveTo(px, py); else ctx.lineTo(px, py);
+    }
+    ctx.closePath();
+    var g = ctx.createLinearGradient(CX - outer, cy - outer, CX + outer, cy + outer);
+    g.addColorStop(0, '#fff8d6');
+    g.addColorStop(0.5, '#ffd166');
+    g.addColorStop(1, '#ff9f43');
+    ctx.fillStyle = g;
+    ctx.fill();
+    ctx.strokeStyle = 'rgba(180, 110, 20, 0.55)';
+    ctx.lineWidth = 1.2;
+    ctx.stroke();
+  }
+
+  function drawGround(){
+    var g = ctx.createLinearGradient(0, GROUND - 10, 0, GROUND + 60);
+    g.addColorStop(0, '#f4f7ff');
+    g.addColorStop(1, '#b9c6ea');
+    ctx.fillStyle = g;
+    ctx.beginPath();
+    ctx.ellipse(CX, GROUND + 26, 172, 34, 0, 0, Math.PI * 2);
+    ctx.fill();
+  }
+
+  function drawGift(gf){
+    var x = gf.x - gf.w / 2;
+    var y = gf.bottom - gf.h;
+    /* 盒身 */
+    var g = ctx.createLinearGradient(x, y, x + gf.w, y + gf.h);
+    g.addColorStop(0, shade(gf.color, 0.22));
+    g.addColorStop(1, shade(gf.color, -0.22));
+    ctx.fillStyle = g;
+    ctx.fillRect(x, y, gf.w, gf.h);
+    /* 盒盖 */
+    ctx.fillStyle = shade(gf.color, 0.12);
+    ctx.fillRect(x - 3, y - 4, gf.w + 6, 9);
+    /* 丝带：竖一条、横一条 */
+    ctx.fillStyle = '#ffe9a8';
+    ctx.fillRect(gf.x - 3, y - 4, 6, gf.h + 4);
+    ctx.fillRect(x - 3, y + gf.h * 0.42, gf.w + 6, 5);
+    /* 蝴蝶结 */
+    ctx.fillStyle = '#ffd166';
+    ctx.beginPath();
+    ctx.ellipse(gf.x - 7, y - 9, 7, 5, -0.5, 0, Math.PI * 2);
+    ctx.ellipse(gf.x + 7, y - 9, 7, 5, 0.5, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.fillStyle = '#e0567a';
+    ctx.beginPath();
+    ctx.arc(gf.x, y - 9, 3, 0, Math.PI * 2);
+    ctx.fill();
+  }
+
+  function drawSnow(now){
+    for (var i = 0; i < model.snow.length; i++){
+      var f = model.snow[i];
+      var y = (f.y + now * 0.02 * f.speed) % (H + 12) - 6;
+      var x = f.x + Math.sin(now * 0.001 + f.sway) * 10;
+      ctx.globalAlpha = f.alpha;
+      ctx.fillStyle = '#ffffff';
+      ctx.beginPath();
+      ctx.arc(x, y, f.r, 0, Math.PI * 2);
+      ctx.fill();
+    }
+    ctx.globalAlpha = 1;
+  }
+
+  /* 树旁边的祝福：先画"致 某某某"，再画大字祝福，最后一行小英文 */
+  function drawWish(now){
+    var to = cfg.to ? ('致 ' + cfg.to) : '';
+    var wish = cfg.wish || '';
+    if (!to && !wish) return;
+
+    var wishSize = Math.min(36, 190 / Math.max(1, wish.length));
+    var toSize = Math.min(19, 172 / Math.max(1, to.length));
+    var merrySize = 14;
+
+    var total = (to ? toSize + 16 : 0) + (wish ? wishSize * 1.24 + 14 : 0) + merrySize + 6;
+    var y = 232 - total / 2;
+
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'top';
+
+    if (to){
+      ctx.font = '600 ' + toSize + 'px "PingFang SC","Microsoft YaHei",sans-serif';
+      ctx.fillStyle = '#ffe3b0';
+      ctx.shadowColor = 'rgba(255, 200, 120, 0.5)';
+      ctx.shadowBlur = 8;
+      ctx.fillText(to, TX, y);
+      ctx.shadowBlur = 0;
+      y += toSize + 16;
+    }
+
+    if (wish){
+      ctx.font = '700 ' + wishSize + 'px "Songti SC","SimSun",serif';
+      var g = ctx.createLinearGradient(0, y, 0, y + wishSize * 1.2);
+      g.addColorStop(0, '#fff7d1');
+      g.addColorStop(0.55, '#ffd166');
+      g.addColorStop(1, '#ff9f43');
+      ctx.fillStyle = g;
+      ctx.shadowColor = 'rgba(255, 209, 102, ' + (0.4 + 0.25 * Math.sin(now * 0.003)) + ')';
+      ctx.shadowBlur = 14;
+      ctx.fillText(wish, TX, y);
+      ctx.shadowBlur = 0;
+      y += wishSize * 1.24 + 14;
+    }
+
+    ctx.font = 'italic ' + merrySize + 'px Georgia, "Times New Roman", serif';
+    ctx.fillStyle = 'rgba(190, 210, 255, 0.78)';
+    ctx.fillText('Merry Christmas', TX, y);
+  }
+
+  function drawScene(now){
+    drawBackground(now);
+    drawTrunk();
+    for (var i = 0; i < model.tiers.length; i++) drawTier(model.tiers[i]);
+    for (var b = 0; b < model.balls.length; b++) drawBall(model.balls[b]);
+    drawLights(now);
+    drawStar(now);
+    drawGround();
+    for (var g = 0; g < model.gifts.length; g++) drawGift(model.gifts[g]);
+    drawWish(now);
+    drawSnow(now);
+  }
+
+  function loop(now){
+    if (model) drawScene(now || 0);
+    requestAnimationFrame(loop);
+  }
+
+  function friendly(err){
+    var msg = String((err && err.message) || err);
+    var src = codeEl.value;
+    if (/[，。：；（）“”‘’]/.test(src)) {
+      return '电脑看不懂这句：' + msg + '　——先看看是不是混进了中文标点（，：；），换成英文的再试。';
+    }
+    return '电脑看不懂这句：' + msg + '　——检查一下拼写和标点，或者点「还原」回到最开始。';
+  }
+
+  function run(){
+    try {
+      var captured = null;
+      var fn = new Function('tree', 'Math', codeEl.value);
+      fn(function (c) { captured = c; }, Math);
+      if (!captured || typeof captured !== 'object') {
+        throw new Error('代码里要有一句 tree({ ... })');
+      }
+      var c = captured;
+      cfg = {
+        layers: Math.round(clampNum(c.layers, DEFAULT.layers, 1, 8)),
+        width: clampNum(c.width, DEFAULT.width, 60, 340),
+        height: clampNum(c.height, DEFAULT.height, 100, 350),
+        green: (typeof c.green === 'string' && c.green.trim()) ? c.green.trim() : DEFAULT.green,
+        balls: Math.round(clampNum(c.balls, DEFAULT.balls, 0, 120)),
+        lights: Math.round(clampNum(c.lights, DEFAULT.lights, 0, 200)),
+        snow: Math.round(clampNum(c.snow, DEFAULT.snow, 0, 400)),
+        star: !(c.star === false || c.star === 'false' || c.star === 0),
+        gifts: Math.round(clampNum(c.gifts, DEFAULT.gifts, 0, 6)),
+        to: (typeof c.to === 'string') ? c.to.trim().slice(0, 16) : DEFAULT.to,
+        wish: (typeof c.wish === 'string') ? c.wish.trim().slice(0, 24) : DEFAULT.wish
+      };
+      model = build(cfg);
+      errorEl.textContent = '';
+      errorEl.classList.remove('show');
+    } catch (err) {
+      errorEl.textContent = friendly(err);
+      errorEl.classList.add('show');
+    }
+  }
+
+  codeEl.value = STARTER;
+  requestAnimationFrame(loop);
+  run();
+
+  runBtn.addEventListener('click', run);
+  resetBtn.addEventListener('click', function () {
+    codeEl.value = STARTER;
+    run();
+  });
+  /* 存图片：拿一个两倍大的画布把画面复制一份，导出的 PNG 更清晰 */
+  saveBtn.addEventListener('click', function () {
+    var big = document.createElement('canvas');
+    big.width = W * 2;
+    big.height = H * 2;
+    var bctx = big.getContext('2d');
+    bctx.drawImage(canvas, 0, 0, big.width, big.height);
+    big.toBlob(function (blob) {
+      if (!blob) return;
+      var a = document.createElement('a');
+      var url = URL.createObjectURL(blob);
+      a.href = url;
+      a.download = 'christmas-tree.png';
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+      setTimeout(function () { URL.revokeObjectURL(url); }, 1000);
+    }, 'image/png');
+  });
+
+  codeEl.addEventListener('keydown', function (e) {
+    if ((e.ctrlKey || e.metaKey) && e.key === 'Enter') { e.preventDefault(); run(); }
+    if (e.key === 'Tab') {
+      e.preventDefault();
+      var s = codeEl.selectionStart, t = codeEl.selectionEnd;
+      codeEl.value = codeEl.value.slice(0, s) + '  ' + codeEl.value.slice(t);
+      codeEl.selectionStart = codeEl.selectionEnd = s + 2;
+    }
+  });
+
+  var boxes = document.querySelectorAll('#steps input[type="checkbox"]');
+  for (var b = 0; b < boxes.length; b++) {
+    (function (box, idx) {
+      var key = 'christmastree-step-' + idx;
+      try {
+        if (localStorage.getItem(key) === '1') box.checked = true;
+      } catch (e) {}
+      function sync() {
+        box.parentNode.parentNode.classList.toggle('done', box.checked);
+      }
+      sync();
+      box.addEventListener('change', function () {
+        sync();
+        try { localStorage.setItem(key, box.checked ? '1' : '0'); } catch (e) {}
+      });
+    })(boxes[b], b);
+  }
+})();
+</script>
+</body>
+</html>
